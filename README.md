@@ -29,7 +29,7 @@ Select the harness with the `harness` input:
 > keeps the existing `uses: wcampbell0x2a/criterion-compare-action@v3`
 > references correct, but change them to the new name. Versioning restarted
 > under the new name, so `criterion-compare-action@v3` becomes
-> `rust-bench-compare-action@v1`.
+> `rust-bench-compare-action@v1.2.0`.
 
 ## Example
 
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
         with:
           # Optional. The benchmarking harness: `criterion` (default) or `gungraun`
           harness: "criterion"
@@ -86,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: gungraun/setup-gungraun@v1
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
         with:
           harness: "gungraun"
           # All of the criterion options above work here too.
@@ -120,7 +120,7 @@ strategy:
     bench: [first_bench, second_bench, third_bench]
 steps:
   # ...
-  - uses: wcampbell0x2a/rust-bench-compare-action@v1
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
     with:
       harness: "gungraun"
       benchName: ${{ matrix.bench }}
