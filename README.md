@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
         with:
           # Optional. The benchmarking harness: `criterion` (default) or `gungraun`
           harness: "criterion"
@@ -86,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: gungraun/setup-gungraun@v1
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
         with:
           harness: "gungraun"
           # All of the criterion options above work here too.
@@ -123,7 +123,7 @@ strategy:
     bench: [first_bench, second_bench, third_bench]
 steps:
   # ...
-  - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
     with:
       harness: "gungraun"
       benchName: ${{ matrix.bench }}
@@ -134,7 +134,7 @@ To get a new comment for each push, and to keep the older comments, set
 `singleComment: false`:
 
 ```yml
-- uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+- uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
   with:
     benchName: ${{ matrix.bench }}
     branchName: ${{ github.base_ref }}
@@ -155,7 +155,7 @@ permissions:
   pull-requests: write
 steps:
   # ...
-  - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
     with:
       branchName: ${{ github.base_ref }}
       artifactName: "benchmarks"
