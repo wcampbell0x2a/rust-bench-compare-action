@@ -127,6 +127,19 @@ steps:
       branchName: ${{ github.base_ref }}
 ```
 
+To keep one comment for the full PR, set `singleComment: true`. The first
+result for a new push replaces the results of the previous push. The action
+also deletes its older benchmark comments. A re-run for an older push does not
+change the comment.
+
+```yml
+- uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+  with:
+    benchName: ${{ matrix.bench }}
+    branchName: ${{ github.base_ref }}
+    singleComment: true
+```
+
 Parallel jobs can write to the comment at the same time. After each write, the
 action reads the comment again. If its section is not there, the action waits
 for a random time and writes it again.

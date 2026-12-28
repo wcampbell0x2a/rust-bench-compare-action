@@ -94,6 +94,7 @@ async function main() {
     defaultFeatures: getBooleanInput("defaultFeatures", true),
     harness: (core.getInput("harness") || "criterion").trim().toLowerCase(),
     before: core.getInput("before"),
+    singleComment: getBooleanInput("singleComment", false),
   };
   core.debug(`Inputs: ${inspect(inputs)}`);
 
@@ -226,14 +227,39 @@ async function main() {
       }),
   };
 
+  async function isCurrentHead() {
+    if (!context.payload.pull_request) {
+      return true;
+    }
+
+    const { data: pull } = await octokit.rest.pulls.get({
+      owner,
+      repo,
+      pull_number: issueNumber,
+    });
+    return pull.head.sha === headRef;
+  }
+
   try {
     const comment = await upsertSection({
       api,
-      sha: context.sha,
+      // Two runs for the same PR head can have different merge commits, and
+      // they must not replace the sections of each other.
+      sha: inputs.singleComment ? headRef : context.sha,
       key: sectionKey(inputs),
       content: resultsAsMarkdown,
+      singleComment: inputs.singleComment,
+      isCurrent: isCurrentHead,
       log: core.info,
     });
+
+    if (!comment) {
+      core.info(
+        `Did not change the comment, because '${headRef}' is not the head of the PR.`
+      );
+      return;
+    }
+
     core.info(
       `Updated comment id '${comment.id}' on issue '${issueNumber}' in '${repo}'.`
     );

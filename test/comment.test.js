@@ -4,6 +4,7 @@ import assert from "node:assert";
 import {
   sectionKey,
   isSharedComment,
+  isBenchmarkComment,
   parseSections,
   renderComment,
   mergeSection,
@@ -430,4 +431,118 @@ test("comment: parse reads a body from the earlier layout without blank lines", 
   ].join("\n");
 
   assert.equal(parseSections(body).get("a"), "## First");
+});
+
+test("comment: a benchmark comment needs a leading marker and a section", () => {
+  const body = renderComment(SHA, new Map([["k", "x"]]));
+
+  assert.ok(isBenchmarkComment(body));
+  assert.ok(isBenchmarkComment(body.replace(/\n/g, "\r\n")));
+  assert.equal(isBenchmarkComment(`> quoted\n\n${body}`), false);
+  assert.equal(isBenchmarkComment(renderComment(SHA, new Map())), false);
+  assert.equal(isBenchmarkComment(undefined), false);
+});
+
+test("comment: single comment replaces the results of older commits", async () => {
+  const api = fakeApi();
+  await api.createComment(renderComment("old1", new Map([["a", "old a"]])));
+  await api.createComment("A human comment");
+  await api.createComment(renderComment("old2", new Map([["b", "old b"]])));
+
+  const comment = await upsertSection({
+    api,
+    sha: SHA,
+    key: "a",
+    content: "new a",
+    singleComment: true,
+    sleep: noSleep,
+  });
+
+  assert.equal(comment.id, 1);
+  assert.ok(isSharedComment(comment.body, SHA));
+  assert.deepEqual(parseSections(comment.body), new Map([["a", "new a"]]));
+  assert.deepEqual([...api.comments.keys()], [1, 2]);
+  assert.equal(api.comments.get(2).body, "A human comment");
+});
+
+test("comment: single comment does not change for an old commit", async () => {
+  const api = fakeApi();
+  const newer = renderComment("newer", new Map([["a", "newer"]]));
+  await api.createComment(newer);
+
+  const comment = await upsertSection({
+    api,
+    sha: SHA,
+    key: "a",
+    content: "old",
+    singleComment: true,
+    isCurrent: async () => false,
+    sleep: noSleep,
+  });
+
+  assert.equal(comment, null);
+  assert.deepEqual([...api.comments.values()], [{ id: 1, body: newer }]);
+});
+
+test("comment: single comment stops when a new commit arrives during a retry", async () => {
+  const api = fakeApi();
+  const newer = renderComment("newer", new Map([["a", "newer"]]));
+  let current = true;
+  const sleep = async () => {
+    current = false;
+    api.comments.set(1, { id: 1, body: newer });
+  };
+
+  const comment = await upsertSection({
+    api,
+    sha: SHA,
+    key: "a",
+    content: "old",
+    singleComment: true,
+    isCurrent: async () => current,
+    sleep,
+  });
+
+  assert.equal(comment, null);
+  assert.equal(api.comments.get(1).body, newer);
+});
+
+test("comment: parallel runs keep a single comment after a push (randomized)", async () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const random = seededRandom(seed);
+    const api = fakeApi(random);
+    await api.createComment(renderComment("old1", new Map([["a", "old"]])));
+    await api.createComment(renderComment("old2", new Map([["gone", "old"]])));
+    const keys = ["a", "b", "c"];
+    // A read and a write take at most 3 turns each. The real wait is also
+    // longer than one write.
+    const sleep = async () => {
+      const turns = 4 + Math.floor(random() * 8);
+      for (let i = 0; i < turns; i++) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    };
+
+    await Promise.all(
+      keys.map((key) =>
+        upsertSection({
+          api,
+          sha: SHA,
+          key,
+          content: `new ${key}`,
+          singleComment: true,
+          sleep,
+          random,
+          maxAttempts: 20,
+        })
+      )
+    );
+
+    assert.deepEqual([...api.comments.keys()], [1], `seed ${seed}`);
+    assert.deepEqual(
+      parseSections(api.comments.get(1).body),
+      new Map(keys.map((key) => [key, `new ${key}`])),
+      `seed ${seed}`
+    );
+  }
 });
