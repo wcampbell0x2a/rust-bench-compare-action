@@ -144,6 +144,31 @@ Parallel jobs can write to the comment at the same time. After each write, the
 action reads the comment again. If its section is not there, the action waits
 for a random time and writes it again.
 
+### PR artifact
+
+To show the report in the **Artifacts** tab of the PR, set `artifactName`:
+
+```yml
+permissions:
+  contents: read
+  pull-requests: write
+steps:
+  # ...
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+    with:
+      branchName: ${{ github.base_ref }}
+      artifactName: "benchmarks"
+```
+
+The artifact has the same content as the comment, so a matrix of benchmarks
+gives one artifact. Each push adds a new version, which GitHub links to the head
+commit of the PR. If the action cannot write the comment, it does not publish the
+artifact.
+
+[Pull request artifacts](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts)
+are in public preview, and each user must enable them to see the tab. If GitHub
+rejects the artifact, the action logs a warning and does not fail.
+
 ## Troubleshooting
 
 ### `Unrecognized option: 'save-baseline'`

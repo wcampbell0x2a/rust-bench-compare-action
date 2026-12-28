@@ -4,7 +4,8 @@ import * as core from "@actions/core";
 import * as github from "@actions/github";
 
 import { renderMarkdown, renderTable } from "./lib/report.js";
-import { sectionKey, upsertSection } from "./lib/comment.js";
+import { isSharedComment, sectionKey, upsertSection } from "./lib/comment.js";
+import { publishReport, putArtifact } from "./lib/artifact.js";
 import criterion from "./runners/criterion.js";
 import gungraun from "./runners/gungraun.js";
 
@@ -95,6 +96,7 @@ async function main() {
     harness: (core.getInput("harness") || "criterion").trim().toLowerCase(),
     before: core.getInput("before"),
     singleComment: getBooleanInput("singleComment", false),
+    artifactName: core.getInput("artifactName"),
   };
   core.debug(`Inputs: ${inspect(inputs)}`);
 
@@ -240,12 +242,15 @@ async function main() {
     return pull.head.sha === headRef;
   }
 
+  // Two runs for the same PR head can have different merge commits, and in a
+  // single comment they must not replace the sections of each other.
+  const commentSha = inputs.singleComment ? headRef : context.sha;
+
+  let comment;
   try {
-    const comment = await upsertSection({
+    comment = await upsertSection({
       api,
-      // Two runs for the same PR head can have different merge commits, and
-      // they must not replace the sections of each other.
-      sha: inputs.singleComment ? headRef : context.sha,
+      sha: commentSha,
       key: sectionKey(inputs),
       content: resultsAsMarkdown,
       singleComment: inputs.singleComment,
@@ -272,6 +277,41 @@ async function main() {
     // forkedRepos only have READ ONLY access on GITHUB_TOKEN
     // https://github.community/t5/GitHub-Actions/quot-Resource-not-accessible-by-integration-quot-for-adding-a/td-p/33925
     console.table(renderTable(rows));
+  }
+
+  if (inputs.artifactName && comment) {
+    try {
+      const artifact = await publishReport({
+        readReport: async () => {
+          const newest = (await api.listComments()).find(
+            ({ id }) => id === comment.id
+          );
+          return newest && isSharedComment(newest.body, commentSha)
+            ? newest.body
+            : null;
+        },
+        publish: (body) =>
+          putArtifact(octokit, {
+            owner,
+            repo,
+            pullNumber: issueNumber,
+            name: inputs.artifactName,
+            body,
+            commit: headRef,
+          }),
+      });
+
+      if (artifact) {
+        core.info(
+          `Published artifact '${inputs.artifactName}' on PR '${issueNumber}'.`
+        );
+        core.setOutput("artifact-number", artifact.number);
+      }
+    } catch (err) {
+      core.warning(
+        `Failed to publish artifact '${inputs.artifactName}': ${err}`
+      );
+    }
   }
 
   core.debug("Succesfully run!");
