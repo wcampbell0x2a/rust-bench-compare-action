@@ -29,7 +29,7 @@ Select the harness with the `harness` input:
 > keeps the existing `uses: wcampbell0x2a/criterion-compare-action@v3`
 > references correct, but change them to the new name. Versioning restarted
 > under the new name, so `criterion-compare-action@v3` becomes
-> `rust-bench-compare-action@v1.2.0`.
+> `rust-bench-compare-action@v1.3.0`.
 
 ## Example
 
