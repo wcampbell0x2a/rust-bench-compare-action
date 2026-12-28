@@ -38,9 +38,9 @@ inputs:
     required: false
     default: ""
   singleComment:
-    description: "Keep one benchmark comment for the PR. Each push replaces its results, and the older benchmark comments are deleted"
+    description: "Keep one benchmark comment for the PR. Each push replaces its results, and the older benchmark comments are deleted. Set to `false` to get a new comment for each push"
     required: false
-    default: false
+    default: true
   artifactName:
     description: "Publish the full report as a PR artifact with this name. By default, no artifact is published"
     required: false

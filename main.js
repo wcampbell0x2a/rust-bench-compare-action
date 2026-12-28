@@ -95,7 +95,7 @@ async function main() {
     defaultFeatures: getBooleanInput("defaultFeatures", true),
     harness: (core.getInput("harness") || "criterion").trim().toLowerCase(),
     before: core.getInput("before"),
-    singleComment: getBooleanInput("singleComment", false),
+    singleComment: getBooleanInput("singleComment", true),
     artifactName: core.getInput("artifactName"),
   };
   core.debug(`Inputs: ${inspect(inputs)}`);
