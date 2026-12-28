@@ -37,6 +37,14 @@ inputs:
     description: "Run this command before every benchmark"
     required: false
     default: ""
+  singleComment:
+    description: "Keep one benchmark comment for the PR. Each push replaces its results, and the older benchmark comments are deleted. Set to `false` to get a new comment for each push"
+    required: false
+    default: true
+  artifactName:
+    description: "Publish the full report as a PR artifact with this name. By default, no artifact is published"
+    required: false
+    default: ""
 outputs:
   stdout:
     description: "The raw comparison output produced by the harness"
@@ -44,6 +52,8 @@ outputs:
     description: "The raw stderr captured while producing the comparison"
   comment-id:
     description: "The id of the created PR comment, if commenting succeeded"
+  artifact-number:
+    description: "The number of the PR artifact, if publishing succeeded"
 runs:
   using: "node24"
   main: "dist/index.js"

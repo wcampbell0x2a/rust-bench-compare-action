@@ -29,7 +29,7 @@ Select the harness with the `harness` input:
 > keeps the existing `uses: wcampbell0x2a/criterion-compare-action@v3`
 > references correct, but change them to the new name. Versioning restarted
 > under the new name, so `criterion-compare-action@v3` becomes
-> `rust-bench-compare-action@v1.2.0`.
+> `rust-bench-compare-action@v1.3.0`.
 
 ## Example
 
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
         with:
           # Optional. The benchmarking harness: `criterion` (default) or `gungraun`
           harness: "criterion"
@@ -86,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: gungraun/setup-gungraun@v1
-      - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+      - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
         with:
           harness: "gungraun"
           # All of the criterion options above work here too.
@@ -106,10 +106,13 @@ debug = true
 
 ### More than one benchmark
 
-The action writes one comment for each commit of the PR. Each run of the action
-for that commit adds its results to that comment as a new section. Thus a
-matrix of benchmarks gives one comment, not one comment for each benchmark.
-Each push to the PR gives a new comment. A re-run replaces only its own section.
+The action keeps one comment for each PR. Each run of the action adds its results
+to that comment as a new section, so a matrix of benchmarks also gives one
+comment. A re-run replaces only its own section.
+
+The first result for a new push replaces the results of the previous push. The
+action also deletes its older benchmark comments. A re-run for an older push does
+not change the comment.
 
 The `harness`, `cwd`, `package`, `benchName`, `features` and `defaultFeatures`
 inputs identify a section. The section heading shows `package` and `benchName`.
@@ -120,16 +123,52 @@ strategy:
     bench: [first_bench, second_bench, third_bench]
 steps:
   # ...
-  - uses: wcampbell0x2a/rust-bench-compare-action@v1.2.0
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
     with:
       harness: "gungraun"
       benchName: ${{ matrix.bench }}
       branchName: ${{ github.base_ref }}
 ```
 
+To get a new comment for each push, and to keep the older comments, set
+`singleComment: false`:
+
+```yml
+- uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
+  with:
+    benchName: ${{ matrix.bench }}
+    branchName: ${{ github.base_ref }}
+    singleComment: false
+```
+
 Parallel jobs can write to the comment at the same time. After each write, the
 action reads the comment again. If its section is not there, the action waits
 for a random time and writes it again.
+
+### PR artifact
+
+To show the report in the **Artifacts** tab of the PR, set `artifactName`:
+
+```yml
+permissions:
+  contents: read
+  pull-requests: write
+steps:
+  # ...
+  - uses: wcampbell0x2a/rust-bench-compare-action@v1.3.0
+    with:
+      branchName: ${{ github.base_ref }}
+      artifactName: "benchmarks"
+```
+
+The artifact has the same content as the comment, so a matrix of benchmarks
+gives one artifact. Each push adds a new version, which GitHub links to the head
+commit of the PR. If the action cannot write the comment, it does not publish the
+artifact.
+
+[Pull request artifacts](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts)
+are in public preview, and each user must enable them to see the tab. If GitHub
+rejects the artifact, the action logs a warning and does not fail.
 
 ## Troubleshooting
 
